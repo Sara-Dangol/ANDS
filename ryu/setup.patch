@@ -1,0 +1,9 @@
+--- setup.py.orig	2024-01-01 00:00:00.000000000 +0000
++++ setup.py	2024-01-01 00:00:00.000000000 +0000
+@@ -24,7 +24,6 @@
+ 
+ from setuptools import setup, find_packages
+ from setuptools.command import easy_install
+-ryu.hooks.save_orig()
+ 
+ import ryu

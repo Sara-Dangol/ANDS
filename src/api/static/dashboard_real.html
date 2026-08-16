@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ANDS - Autonomous Network Defense System</title>
+    <style>
+        /* ─── RESET & BASE ─── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0e17;
+            color: #00ff88;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* ─── HEADER ─── */
+        .header {
+            border-bottom: 2px solid #00ff88;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .header h1 {
+            color: #00ff88;
+            font-size: 24px;
+            letter-spacing: 2px;
+        }
+
+        .header .subtitle {
+            color: #88aacc;
+            font-size: 12px;
+        }
+
+        .data-source {
+            color: #88aacc;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .data-source .live {
+            color: #00ff88;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* ─── GRID CARDS ─── */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: #111927;
+            border: 1px solid #1a2a4a;
+            border-radius: 10px;
+            padding: 15px;
+            transition: border-color 0.3s;
+        }
+
+        .card:hover {
+            border-color: #00ff88;
+        }
+
+        .card h3 {
+            color: #88aacc;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .card .value {
+            font-size: 28px;
+            font-weight: bold;
+            line-height: 1.2;
+        }
+
+        .card .sub {
+            color: #667788;
+            font-size: 13px;
+            margin-top: 4px;
+        }
+
+        /* ─── STATUS DOTS ─── */
+        .status-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-dot.green {
+            background: #00ff88;
+        }
+        .status-dot.red {
+            background: #ff0044;
+        }
+        .status-dot.yellow {
+            background: #ffcc00;
+        }
+        .status-dot.gray {
+            background: #667788;
+        }
+        .status-dot.purple {
+            background: #aa44ff;
+        }
+
+        /* ─── THREAT LEVEL ─── */
+        .threat-critical {
+            color: #ff0044;
+        }
+        .threat-high {
+            color: #ff8800;
+        }
+        .threat-medium {
+            color: #ffcc00;
+        }
+        .threat-low {
+            color: #00ff88;
+        }
+
+        .attack-bar {
+            width: 100%;
+            height: 20px;
+            background: #1a2a3a;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .attack-fill {
+            height: 100%;
+            transition: width 0.6s ease;
+        }
+
+        .attack-fill.critical {
+            background: linear-gradient(90deg, #ff0044, #ff4444);
+        }
+        .attack-fill.high {
+            background: linear-gradient(90deg, #ff8800, #ffaa44);
+        }
+        .attack-fill.medium {
+            background: linear-gradient(90deg, #ffcc00, #ffdd44);
+        }
+        .attack-fill.low {
+            background: linear-gradient(90deg, #00ff88, #44ffaa);
+        }
+
+        /* ─── ATTACK TAGS ─── */
+        .attack-tag {
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            background: #1a2a3a;
+            display: inline-block;
+            margin: 2px;
+        }
+
+        .attack-tag.syn {
+            background: #440000;
+            color: #ff4444;
+        }
+        .attack-tag.udp {
+            background: #004400;
+            color: #44ff88;
+        }
+        .attack-tag.dns {
+            background: #444400;
+            color: #ffcc44;
+        }
+        .attack-tag.http {
+            background: #000044;
+            color: #4488ff;
+        }
+        .attack-tag.icmp {
+            background: #440044;
+            color: #ff44ff;
+        }
+
+        /* ─── TWO-COLUMN LAYOUT ─── */
+        .two-col {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        /* ─── LOG CONTAINER ─── */
+        .log-container {
+            background: #0a0e17;
+            border: 1px solid #1a2a4a;
+            border-radius: 5px;
+            padding: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 12px;
+            font-family: monospace;
+        }
+
+        .log-container::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .log-container::-webkit-scrollbar-track {
+            background: #0a0e17;
+        }
+
+        .log-container::-webkit-scrollbar-thumb {
+            background: #1a2a4a;
+            border-radius: 2px;
+        }
+
+        .log-entry {
+            padding: 4px 0;
+            border-bottom: 1px solid #111927;
+        }
+
+        .log-entry.attack {
+            color: #ff4444;
+            border-left: 3px solid #ff4444;
+            padding-left: 8px;
+        }
+
+        .log-entry.benign {
+            color: #44ff88;
+            border-left: 3px solid #44ff88;
+            padding-left: 8px;
+        }
+
+        .log-entry.info {
+            color: #88aacc;
+            border-left: 3px solid #88aacc;
+            padding-left: 8px;
+        }
+
+        .log-entry.mitigation {
+            color: #ff8844;
+            border-left: 3px solid #ff8844;
+            padding-left: 8px;
+        }
+
+        /* ─── PACKET STATS ─── */
+        .packet-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .packet-stat {
+            background: #0a0e17;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .packet-stat .num {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .packet-stat .label {
+            color: #667788;
+            font-size: 11px;
+            margin-top: 2px;
+        }
+
+        /* ─── MITIGATION SECTION ─── */
+        .mitigation-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .mitigation-item {
+            background: #0a0e17;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .mitigation-item .label {
+            color: #667788;
+            font-size: 11px;
+        }
+
+        .mitigation-item .value {
+            font-size: 16px;
+            font-weight: bold;
+            word-break: break-all;
+        }
+
+        .mac-address {
+            font-family: monospace;
+            font-size: 13px;
+            color: #ff8844;
+        }
+
+        /* ─── EXTENDED FEATURES ─── */
+        .extended-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .extended-item {
+            background: #0a0e17;
+            padding: 8px 12px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        .extended-item .num {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        /* ─── ANIMATIONS ─── */
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .pulsing {
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes glow {
+            0%,
+            100% {
+                text-shadow: 0 0 5px #ff0044;
+            }
+            50% {
+                text-shadow: 0 0 20px #ff0044, 0 0 40px #ff0044;
+            }
+        }
+
+        .glow-critical {
+            animation: glow 1.5s infinite;
+        }
+
+        /* ─── RESPONSIVE ─── */
+        @media (max-width: 1200px) {
+            .grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .two-col {
+                grid-template-columns: 1fr;
+            }
+            .packet-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .mitigation-grid {
+                grid-template-columns: 1fr;
+            }
+            .extended-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .packet-grid {
+                grid-template-columns: 1fr;
+            }
+            .extended-grid {
+                grid-template-columns: 1fr;
+            }
+            .header h1 {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- HEADER                                                         -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div class="header">
+        <div>
+            <h1>🛡️ ANDS · Autonomous Network Defense</h1>
+            <div class="data-source" id="data-source">
+                📡 <span class="live">●</span> Connecting to backend...
+            </div>
+        </div>
+        <div>
+            <span class="subtitle" id="api-version">v2.0 · MAC Mitigation</span>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- MAIN METRICS GRID                                              -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div class="grid" id="metrics-grid">
+        <!-- Threat Level -->
+        <div class="card">
+            <h3>🚦 Threat Level</h3>
+            <div id="threat-level" class="value threat-low">● LOW</div>
+            <div class="attack-bar">
+                <div id="threat-fill" class="attack-fill low" style="width:5%"></div>
+            </div>
+        </div>
+
+        <!-- Live Traffic -->
+        <div class="card">
+            <h3>📊 Live Traffic</h3>
+            <div id="traffic-mbps" class="value">0</div>
+            <div class="sub"><span id="traffic-pps">0</span> pps</div>
+        </div>
+
+        <!-- ML Confidence -->
+        <div class="card">
+            <h3>🎯 ML Confidence</h3>
+            <div id="ml-confidence" class="value">0%</div>
+            <div class="sub" id="dynamic-factors">-</div>
+        </div>
+
+        <!-- Active Attacks -->
+        <div class="card">
+            <h3>🔴 Active Attacks</h3>
+            <div id="active-attacks" class="value">0</div>
+            <div class="sub">Malicious flows</div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- TWO-COLUMN: ATTACK BREAKDOWN + LIVE LOG                        -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div class="two-col">
+        <!-- Left: Attack Breakdown -->
+        <div class="card">
+            <h3>📈 Attack Type Breakdown</h3>
+            <div id="attack-types">
+                <span class="attack-tag syn">SYN: 0%</span>
+                <span class="attack-tag udp">UDP: 0%</span>
+                <span class="attack-tag dns">DNS: 0%</span>
+                <span class="attack-tag http">HTTP: 0%</span>
+                <span class="attack-tag icmp">ICMP: 0%</span>
+            </div>
+
+            <div style="margin-top:12px;">
+                <div>
+                    <span class="status-dot gray" id="ryu-status-dot"></span>
+                    Ryu: <span id="ryu-status">Checking...</span>
+                </div>
+                <div style="margin-top:4px;">
+                    <span class="status-dot gray" id="flow-status-dot"></span>
+                    Flows: <span id="flow-status">0 detected</span>
+                </div>
+                <div style="margin-top:4px;">
+                    <span class="status-dot gray" id="attack-state-dot"></span>
+                    Attack State: <span id="attack-state">OFF</span>
+                </div>
+            </div>
+
+            <!-- Extended Features -->
+            <div style="margin-top:12px; border-top:1px solid #1a2a4a; padding-top:10px;">
+                <div class="extended-grid">
+                    <div class="extended-item">
+                        <div class="num" id="avg-packet-size">0</div>
+                        <div class="label">Avg Packet Size</div>
+                    </div>
+                    <div class="extended-item">
+                        <div class="num" id="packets-per-sec">0</div>
+                        <div class="label">Packets/sec</div>
+                    </div>
+                    <div class="extended-item">
+                        <div class="num" id="normal-count">0</div>
+                        <div class="label">Normal Seconds</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Live Attack Log -->
+        <div class="card">
+            <h3>📝 Live Attack Log</h3>
+            <div id="log-container" class="log-container">
+                <div class="log-entry info">🟢 System initialised. Waiting for traffic...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- PACKET STATISTICS                                              -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div class="card" style="margin-bottom:20px;">
+        <h3>📦 Packet Statistics</h3>
+        <div class="packet-grid">
+            <div class="packet-stat">
+                <div class="num" id="packets-received">0</div>
+                <div class="label">Received</div>
+            </div>
+            <div class="packet-stat">
+                <div class="num" id="packets-dropped">0</div>
+                <div class="label">Dropped</div>
+            </div>
+            <div class="packet-stat">
+                <div class="num" id="packets-attack">0</div>
+                <div class="label">Classified Attack</div>
+            </div>
+            <div class="packet-stat">
+                <div class="num" id="packets-benign">0</div>
+                <div class="label">Classified Benign</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- MITIGATION SECTION (MAC-Based)                                 -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div class="card" style="margin-bottom:20px; border-color: #ff8844;">
+        <h3>🛡️ MAC-Based Mitigation (Layer 2)</h3>
+        <div class="mitigation-grid">
+            <div class="mitigation-item">
+                <div class="label">Blocked MAC Addresses</div>
+                <div id="blocked-macs" class="value mac-address" style="font-size:14px; word-break:break-all;">
+                    None blocked
+                </div>
+            </div>
+            <div class="mitigation-item">
+                <div class="label">Total Blocked</div>
+                <div id="blocked-count" class="value" style="color:#ff8844;">0</div>
+            </div>
+            <div class="mitigation-item" style="grid-column: 1 / -1;">
+                <div class="label">Recent Blocks</div>
+                <div id="blocked-history" style="font-size:12px; color:#88aacc; max-height:60px; overflow-y:auto;">
+                    No blocks yet
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- API STATUS (Debug)                                             -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <div class="card" style="border-color:#1a2a4a;">
+        <h3>📡 API Status</h3>
+        <pre id="api-status" style="background:#0a0e17; padding:10px; border-radius:5px; font-size:11px; color:#667788; max-height:100px; overflow-y:auto; margin-top:5px;">
+⏳ Loading...
+        </pre>
+    </div>
+
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <!-- JAVASCRIPT - LIVE UPDATES                                      -->
+    <!-- ════════════════════════════════════════════════════════════════ -->
+    <script>
+        // ─── STATE ──────────────────────────────────────────────────────
+        let attackLog = [];
+        let lastAlertCount = 0;
+        let updateInterval = 2000; // milliseconds
+
+        // ─── DOM REFS ──────────────────────────────────────────────────
+        const els = {
+            dataSource: document.getElementById('data-source'),
+            threatLevel: document.getElementById('threat-level'),
+            threatFill: document.getElementById('threat-fill'),
+            trafficMbps: document.getElementById('traffic-mbps'),
+            trafficPps: document.getElementById('traffic-pps'),
+            mlConfidence: document.getElementById('ml-confidence'),
+            dynamicFactors: document.getElementById('dynamic-factors'),
+            activeAttacks: document.getElementById('active-attacks'),
+            attackTypes: document.getElementById('attack-types'),
+            ryuStatus: document.getElementById('ryu-status'),
+            ryuStatusDot: document.getElementById('ryu-status-dot'),
+            flowStatus: document.getElementById('flow-status'),
+            flowStatusDot: document.getElementById('flow-status-dot'),
+            attackState: document.getElementById('attack-state'),
+            attackStateDot: document.getElementById('attack-state-dot'),
+            avgPacketSize: document.getElementById('avg-packet-size'),
+            packetsPerSec: document.getElementById('packets-per-sec'),
+            normalCount: document.getElementById('normal-count'),
+            logContainer: document.getElementById('log-container'),
+            packetsReceived: document.getElementById('packets-received'),
+            packetsDropped: document.getElementById('packets-dropped'),
+            packetsAttack: document.getElementById('packets-attack'),
+            packetsBenign: document.getElementById('packets-benign'),
+            blockedMacs: document.getElementById('blocked-macs'),
+            blockedCount: document.getElementById('blocked-count'),
+            blockedHistory: document.getElementById('blocked-history'),
+            apiStatus: document.getElementById('api-status'),
+            apiVersion: document.getElementById('api-version'),
+        };
+
+        // ─── HELPERS ──────────────────────────────────────────────────
+        function formatMac(mac) {
+            if (!mac || mac === 'Unknown' || mac === 'None') return 'None';
+            if (mac.length === 17) return mac;
+            return mac;
+        }
+
+        function getThreatClass(level) {
+            const map = {
+                'Critical': 'threat-critical glow-critical',
+                'High': 'threat-high',
+                'Medium': 'threat-medium',
+                'Low': 'threat-low'
+            };
+            return map[level] || 'threat-low';
+        }
+
+        function getFillClass(level) {
+            const map = {
+                'Critical': 'critical',
+                'High': 'high',
+                'Medium': 'medium',
+                'Low': 'low'
+            };
+            return map[level] || 'low';
+        }
+
+        // ─── UPDATE FUNCTION ──────────────────────────────────────────
+        async function updateDashboard() {
+            try {
+                // Fetch data from API
+                const response = await fetch('/api/dashboard');
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = await response.json();
+
+                // ── Data Source ──
+                const ryuStatus = data.ryu?.status || 'Disconnected';
+                const isConnected = ryuStatus.includes('Connected');
+                els.dataSource.innerHTML =
+                    `📡 <span class="live">●</span> ${ryuStatus} ${isConnected ? '🟢' : '🔴'}`;
+
+                // ── Threat Level ──
+                const threatLevel = data.threat_level || 'Low';
+                els.threatLevel.textContent = `● ${threatLevel.toUpperCase()}`;
+                els.threatLevel.className = `value ${getThreatClass(threatLevel)}`;
+
+                const confidence = data.ml?.confidence || 0;
+                const fillPercent = Math.min(100, Math.max(0, confidence * 100));
+                els.threatFill.style.width = fillPercent + '%';
+                els.threatFill.className = `attack-fill ${getFillClass(threatLevel)}`;
+
+                // ── Traffic ──
+                els.trafficMbps.textContent = data.traffic?.mbps || 0;
+                els.trafficPps.textContent = data.traffic?.pps || 0;
+
+                // ── ML Confidence ──
+                els.mlConfidence.textContent = (confidence * 100).toFixed(1) + '%';
+
+                const factors = data.ml?.dynamic_factors || {};
+                const factorText = Object.entries(factors)
+                    .map(([k, v]) => `${k.replace('_', ' ')}: ${(v * 100).toFixed(0)}%`)
+                    .join(' · ');
+                els.dynamicFactors.textContent = factorText || '—';
+
+                // ── Active Attacks ──
+                els.activeAttacks.textContent = data.attacks?.active || 0;
+
+                // ── Attack Types ──
+                const types = data.attacks?.types || {};
+                const total = Object.values(types).reduce((a, b) => a + b, 0) || 1;
+                const typeLabels = {
+                    'SYN Flood': 'syn',
+                    'UDP Flood': 'udp',
+                    'DNS Amplification': 'dns',
+                    'HTTP Flood': 'http',
+                    'ICMP Flood': 'icmp'
+                };
+                let typeHtml = '';
+                for (const [name, value] of Object.entries(types)) {
+                    const cls = typeLabels[name] || 'syn';
+                    const pct = ((value / total) * 100).toFixed(0);
+                    typeHtml += `<span class="attack-tag ${cls}">${name.replace(' Flood', '').replace(' Amplification', '')}: ${pct}%</span>`;
+                }
+                els.attackTypes.innerHTML = typeHtml || '<span class="attack-tag">No data</span>';
+
+                // ── Ryu Status ──
+                els.ryuStatus.textContent = ryuStatus;
+                els.ryuStatusDot.className = `status-dot ${isConnected ? 'green' : 'gray'}`;
+
+                const flowCount = data.flows_detected || 0;
+                els.flowStatus.textContent = flowCount + ' detected';
+                els.flowStatusDot.className = `status-dot ${flowCount > 0 ? 'green' : 'gray'}`;
+
+                const attackState = data.ryu?.attack_state || 'OFF';
+                els.attackState.textContent = attackState;
+                els.attackStateDot.className = `status-dot ${attackState === 'ON' ? 'red' : 'green'}`;
+
+                // ── Extended Features ──
+                const ext = data.extended_features || {};
+                els.avgPacketSize.textContent = ext.avg_packet_size ? ext.avg_packet_size.toFixed(0) : '0';
+                els.packetsPerSec.textContent = ext.packets_per_second ? ext.packets_per_second.toFixed(0) : '0';
+                els.normalCount.textContent = data.ryu?.normal_packet_count || '0';
+
+                // ── Packets ──
+                const packets = data.packets || {};
+                els.packetsReceived.textContent = packets.received || 0;
+                els.packetsDropped.textContent = packets.dropped || 0;
+                els.packetsAttack.textContent = packets.attack || 0;
+                els.packetsBenign.textContent = packets.benign || 0;
+
+                // ── MITIGATION ──
+                const mit = data.mitigation || {};
+                const blockedMacs = mit.blocked_macs || [];
+                els.blockedMacs.textContent = blockedMacs.length > 0 ?
+                    blockedMacs.map(formatMac).join('  ') :
+                    '✅ No MACs blocked';
+                els.blockedCount.textContent = mit.blocked_count || 0;
+
+                const history = mit.blocked_history || [];
+                if (history.length > 0) {
+                    els.blockedHistory.innerHTML = history.slice(-5).reverse().map(h =>
+                        `<div style="padding:2px 0; border-bottom:1px solid #111927;">
+                            🔴 ${formatMac(h.address)} — ${h.type || 'mac'} (${new Date(h.timestamp * 1000).toLocaleTimeString()})
+                        </div>`
+                    ).join('');
+                } else {
+                    els.blockedHistory.textContent = 'No blocks yet';
+                }
+
+                // ── Log ──
+                const alerts = data.attacks?.recent || [];
+                if (alerts.length > 0 && alerts.length !== lastAlertCount) {
+                    const logContainer = els.logContainer;
+                    // Add only new alerts
+                    for (let i = lastAlertCount; i < alerts.length; i++) {
+                        const alert = alerts[i];
+                        const entry = document.createElement('div');
+                        const isAttack = alert.confidence > 0.3;
+                        const isMitigation = alert.macs_blocked !== undefined;
+                        if (isAttack && isMitigation) {
+                            entry.className = 'log-entry attack';
+                            entry.textContent = `🚨 ${alert.message || 'Attack detected!'} — ${alert.timestamp || ''}`;
+                        } else if (isAttack) {
+                            entry.className = 'log-entry attack';
+                            entry.textContent = `🚨 ${alert.message || 'Attack detected!'} — ${alert.timestamp || ''}`;
+                        } else if (alert.message && alert.message.includes('stopped')) {
+                            entry.className = 'log-entry benign';
+                            entry.textContent = `✅ ${alert.message} — ${alert.timestamp || ''}`;
+                        } else {
+                            entry.className = 'log-entry info';
+                            entry.textContent = `ℹ️ ${alert.message || 'Info'} — ${alert.timestamp || ''}`;
+                        }
+                        logContainer.insertBefore(entry, logContainer.firstChild);
+                        if (logContainer.children.length > 50) {
+                            logContainer.removeChild(logContainer.lastChild);
+                        }
+                    }
+                    lastAlertCount = alerts.length;
+                }
+
+                // ── API Status (debug) ──
+                els.apiStatus.textContent = JSON.stringify({
+                    timestamp: data.timestamp || new Date().toISOString(),
+                    threat: threatLevel,
+                    confidence: (confidence * 100).toFixed(1) + '%',
+                    attacks: data.attacks?.active || 0,
+                    blocked: mit.blocked_count || 0,
+                    ryu: ryuStatus
+                }, null, 2);
+
+                // ── Version ──
+                els.apiVersion.textContent = 'v2.0 · MAC Mitigation';
+
+            } catch (error) {
+                console.error('Dashboard update error:', error);
+                els.dataSource.innerHTML = `📡 ❌ Error: ${error.message}`;
+                els.apiStatus.textContent = `Error: ${error.message}\n\nTry:\n1. Check Flask API is running\n2. Verify network connectivity\n3. Refresh the page`;
+            }
+        }
+
+        // ─── START UPDATES ─────────────────────────────────────────────
+        // Initial update
+        updateDashboard();
+
+        // Set up periodic updates
+        setInterval(updateDashboard, updateInterval);
+
+        // Also update when page becomes visible again
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                updateDashboard();
+            }
+        });
+
+        // ─── MANUAL REFRESH (for debugging) ──────────────────────────
+        console.log('🛡️ ANDS Dashboard loaded.');
+        console.log('ℹ️ Update interval:', updateInterval, 'ms');
+        console.log('ℹ️ To manually update: updateDashboard()');
+    </script>
+
+</body>
+</html>
